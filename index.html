@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LISTA DE LA COMPRA</title>
+  <style>
+    :root{--bg:#f3f4f6;--card:#fff;--accent:#2563eb}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%);min-height:100vh;display:grid;place-items:center;padding:20px}
+    .card{background:var(--card);width:100%;max-width:780px;border-radius:12px;box-shadow:0 6px 30px rgba(16,24,40,0.08);padding:28px}
+    h1{margin:0 0 18px;font-size:20px}
+    .login-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    input{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef}
+    button{background:var(--accent);color:#fff;padding:10px 14px;border:0;border-radius:8px;cursor:pointer}
+    button.secondary{background:#e5e7eb;color:#111}
+    .editor{display:flex;flex-direction:column;gap:12px}
+    textarea{min-height:360px;resize:vertical;padding:12px;border-radius:10px;border:1px solid #e6e9ef;font-size:15px;font-family:monospace}
+    .meta{display:flex;justify-content:space-between;align-items:center}
+    .hidden{display:none}
+    .small{font-size:13px;color:#475569}
+    .top-right{display:flex;gap:8px;align-items:center}
+    @media(max-width:640px){.login-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="card" id="app">
+    <div id="loginView">
+      <h1>POLLO Y TOGEPI</h1>
+      <div class="login-grid">
+        <input id="username" placeholder="Usuario" autocomplete="username">
+        <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password">
+      </div>
+      <button id="loginBtn">Entrar</button>
+      <p class="small" style="margin-top:12px;color:#b91c1c" id="loginError"></p>
+    </div>
+
+    <div id="editorView" class="hidden">
+      <div class="meta">
+        <strong id="who"></strong>
+        <button id="logoutBtn" class="secondary">Cerrar sesión</button>
+      </div>
+
+      <div class="editor" style="margin-top:12px">
+        <textarea id="editorArea" placeholder="Escribe aquí..."></textarea>
+        <div style="display:flex;gap:8px">
+          <button id="saveBtn">Guardar</button>
+          <button id="clearBtn" class="secondary">Borrar todo</button>
+          <div style="flex:1"></div>
+          <div class="small" id="savedMsg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const USERS = {
+      'Javi': 'javi1234',
+      'Rocio': 'rocio1234'
+    };
+
+    const loginView = document.getElementById('loginView');
+    const editorView = document.getElementById('editorView');
+    const loginBtn = document.getElementById('loginBtn');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const loginError = document.getElementById('loginError');
+    const who = document.getElementById('who');
+    const editorArea = document.getElementById('editorArea');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const savedMsg = document.getElementById('savedMsg');
+
+    let currentUser = null;
+
+    // Siempre usar la misma clave: documento compartido
+    const SHARED_KEY = "nota_compartida";
+
+    function normalizeUser(u){
+      if(!u) return '';
+      const trimmed = u.trim();
+      const key = Object.keys(USERS).find(k => k.toLowerCase() === trimmed.toLowerCase());
+      return key || trimmed;
+    }
+
+    function showEditorFor(user){
+      currentUser = user;
+      who.textContent = "Conectado como: " + user;
+      loginView.classList.add("hidden");
+      editorView.classList.remove("hidden");
+      loadContent();
+    }
+
+    function showLogin(error){
+      currentUser = null;
+      loginView.classList.remove("hidden");
+      editorView.classList.add("hidden");
+      loginError.textContent = error || "";
+    }
+
+    function loadContent(){
+      const saved = localStorage.getItem(SHARED_KEY) || "";
+      editorArea.value = saved;
+    }
+
+    function saveContent(){
+      localStorage.setItem(SHARED_KEY, editorArea.value);
+      savedMsg.textContent = "Guardado " + new Date().toLocaleTimeString();
+      setTimeout(()=>{ savedMsg.textContent = "" }, 2000);
+    }
+
+    loginBtn.addEventListener("click", ()=>{
+      const u = normalizeUser(usernameInput.value);
+      const p = passwordInput.value;
+      if(USERS[u] === p){
+        showEditorFor(u);
+      } else {
+        showLogin("Usuario o contraseña incorrectos");
+      }
+    });
+
+    saveBtn.addEventListener("click", saveContent);
+
+    clearBtn.addEventListener("click", ()=>{
+      if(confirm("¿Borrar todo el texto?")){
+        editorArea.value = "";
+        saveContent();
+      }
+    });
+
+    logoutBtn.addEventListener("click", ()=> showLogin());
+  </script>
+</body>
+</html>
